@@ -1,7 +1,17 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: EC2 creada desde GitHub Actions
+Description: EC2 creada desde GitHub Actions mostrando mensaje
 
 Resources:
+
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Permitir HTTP
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
 
   MyEC2:
     Type: AWS::EC2::Instance
@@ -9,6 +19,18 @@ Resources:
       AvailabilityZone: us-east-1a
       ImageId: ami-0cca150d127c2216f
       InstanceType: t3.micro
+      SecurityGroupIds:
+        - !Ref WebSecurityGroup
+
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          yum update -y
+          yum install -y httpd
+          systemctl start httpd
+          systemctl enable httpd
+
+          echo "<html><body><h1>Colombia va a ganar el mundial ⚽🇨🇴</h1></body></html>" > /var/www/html/index.html
 
       Tags:
         - Key: Name
@@ -18,3 +40,6 @@ Outputs:
 
   InstanceId:
     Value: !Ref MyEC2
+
+  PublicIP:
+    Value: !GetAtt MyEC2.PublicIp
